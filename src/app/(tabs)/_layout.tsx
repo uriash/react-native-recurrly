@@ -32,6 +32,7 @@ return (
       backgroundColor: colors.primary,
       borderTopWidth: 0,
       elevation: 0,
+      paddingBottom: 0
     },
     tabBarItemStyle: {
       paddingVertical: tabBar.height / 2 - tabBar.iconFrame / 1.6
