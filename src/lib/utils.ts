@@ -10,7 +10,7 @@ export const formatCurrency = (value: number, currency = "USD"): string => {
     }).format(value);
   } catch {
     // Invalid currency code (RangeError) or missing Intl support
-    return `$${value.toFixed(2)}`;
+    return value.toFixed(2);
   }
 };
 
