@@ -12,7 +12,7 @@ const SafeAreaView = styled(RNSafeAreaView);
 const Subscriptions = () => {
   const [query, setQuery] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const subscriptions = useSubscriptions();
+  const { subscriptions } = useSubscriptions();
 
   const q = query.trim().toLowerCase();
   const results = subscriptions.filter((s) =>

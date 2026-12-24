@@ -1,8 +1,11 @@
 import { HOME_SUBSCRIPTIONS } from "@/constants/data";
-import { useSyncExternalStore } from "react";
+import { useAuth } from "@clerk/expo";
+import { useCallback, useSyncExternalStore } from "react";
 
-// ponytail: in-memory store shared across tabs; resets on reload. Swap for persisted/server state when that exists.
-let subscriptions: Subscription[] = HOME_SUBSCRIPTIONS;
+// ponytail: in-memory store shared across tabs, keyed by Clerk userId so one account never sees
+// another's additions after sign-out/sign-in. Resets on reload; swap for persisted/server state when that exists.
+const byUser = new Map<string, Subscription[]>();
+const EMPTY: Subscription[] = [];
 const listeners = new Set<() => void>();
 
 const subscribe = (listener: () => void) => {
@@ -10,9 +13,18 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-export const addSubscription = (subscription: Subscription) => {
-  subscriptions = [subscription, ...subscriptions];
-  listeners.forEach((listener) => listener());
-};
+const listFor = (userId: string) => byUser.get(userId) ?? HOME_SUBSCRIPTIONS;
 
-export const useSubscriptions = () => useSyncExternalStore(subscribe, () => subscriptions);
+export const useSubscriptions = () => {
+  const { userId } = useAuth();
+  const subscriptions = useSyncExternalStore(subscribe, () => (userId ? listFor(userId) : EMPTY));
+  const addSubscription = useCallback(
+    (subscription: Subscription) => {
+      if (!userId) return;
+      byUser.set(userId, [subscription, ...listFor(userId)]);
+      listeners.forEach((listener) => listener());
+    },
+    [userId]
+  );
+  return { subscriptions, addSubscription };
+};

@@ -1,7 +1,9 @@
 import { AuthButton, AuthField } from "@/components/AuthUI";
 import { icons } from "@/constants/icons";
+import { parsePrice } from "@/lib/price";
 import clsx from "clsx";
 import dayjs from "dayjs";
+import { getLocales } from "expo-localization";
 import { useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
 
@@ -33,9 +35,10 @@ const CreateSubscriptionModal = ({ visible, onClose, onCreate }: Props) => {
   const [frequency, setFrequency] = useState<Frequency>("Monthly");
   const [category, setCategory] = useState<Category>("Other");
 
-  // decimal-pad shows "," in some locales
-  const priceValue = Number(price.replace(",", "."));
-  const isValid = name.trim().length > 0 && Number.isFinite(priceValue) && priceValue > 0;
+  const locale = getLocales()[0];
+  const priceValue = parsePrice(price, locale?.decimalSeparator ?? undefined, locale?.digitGroupingSeparator ?? undefined);
+  const priceError = price.trim() && priceValue === null ? "Enter a valid price, e.g. 12.50." : undefined;
+  const isValid = name.trim().length > 0 && priceValue !== null;
 
   const reset = () => {
     setName("");
@@ -50,7 +53,7 @@ const CreateSubscriptionModal = ({ visible, onClose, onCreate }: Props) => {
     onCreate({
       id: `${Date.now()}`,
       name: name.trim(),
-      price: priceValue,
+      price: priceValue!,
       frequency,
       category,
       status: "active",
@@ -77,7 +80,7 @@ const CreateSubscriptionModal = ({ visible, onClose, onCreate }: Props) => {
           </View>
           <ScrollView contentContainerClassName="modal-body" keyboardShouldPersistTaps="handled">
             <AuthField label="Name" value={name} onChangeText={setName} placeholder="e.g. Netflix" />
-            <AuthField label="Price" value={price} onChangeText={setPrice} placeholder="0.00" keyboardType="decimal-pad" />
+            <AuthField label="Price" value={price} onChangeText={setPrice} placeholder="0.00" keyboardType="decimal-pad" error={priceError} />
 
             <View className="auth-field">
               <Text className="auth-label">Frequency</Text>

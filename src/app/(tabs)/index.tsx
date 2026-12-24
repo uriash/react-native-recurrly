@@ -7,7 +7,7 @@ import { HOME_BALANCE, UPCOMING_SUBSCRIPTIONS } from "@/constants/data";
 import { icons } from "@/constants/icons";
 import images from "@/constants/images";
 import { posthog } from "@/lib/posthog";
-import { addSubscription, useSubscriptions } from "@/lib/subscriptions";
+import { useSubscriptions } from "@/lib/subscriptions";
 import { formatCurrency } from "@/lib/utils";
 import dayjs from "dayjs";
 import { styled } from "nativewind";
@@ -19,7 +19,7 @@ const SafeAreaView = styled(RNSafeAreaView);
 
 export default function Index() {
   const [expandedSubscriptionId, setexpandedSubscriptionId] = useState<string | null>(null);
-  const subscriptions = useSubscriptions();
+  const { subscriptions, addSubscription } = useSubscriptions();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const { user } = useUser();
   const displayName = user?.fullName || user?.primaryEmailAddress?.emailAddress || "";
