@@ -22,6 +22,8 @@ const SignUp = () => {
 
   const [step, setStep] = useState<Step>("details");
   const [email, setEmail] = useState("");
+  // The address actually sent to Clerk; the input can still change while the request is in flight.
+  const [submittedEmail, setSubmittedEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [localErrors, setLocalErrors] = useState<{ email?: string; password?: string; code?: string }>({});
@@ -41,7 +43,9 @@ const SignUp = () => {
     setFormError(undefined);
     if (next.email || next.password) return;
 
-    const { error } = await signUp.password({ emailAddress: email.trim(), password });
+    const emailAddress = email.trim();
+    setSubmittedEmail(emailAddress);
+    const { error } = await signUp.password({ emailAddress, password });
     if (error) return setFormError(clerkMessage(error));
 
     const sent = await signUp.verifications.sendEmailCode();
@@ -89,7 +93,7 @@ const SignUp = () => {
 
   if (step === "verify") {
     return (
-      <AuthScreen title="Verify your email" subtitle={`Enter the 6-digit code we sent to ${email.trim()}.`}>
+      <AuthScreen title="Verify your email" subtitle={`Enter the 6-digit code we sent to ${submittedEmail}.`}>
         <View className="auth-form">
           <AuthField
             label="Verification code"
