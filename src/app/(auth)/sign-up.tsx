@@ -9,6 +9,8 @@ import {
   MIN_PASSWORD_LENGTH,
   validateEmail,
 } from "@/components/AuthUI";
+import { logger } from "@/lib/logger";
+import { posthog } from "@/lib/posthog";
 import { useSignUp } from "@clerk/expo";
 import { Link, router } from "expo-router";
 import { useRef, useState } from "react";
@@ -73,7 +75,12 @@ const SignUp = () => {
         router.replace("/");
       },
     });
-    if (done.error) setFormError(clerkMessage(done.error));
+    if (done.error) {
+      logger.warn("sign-up could not be finalized", { method: "email_password" });
+      return setFormError(clerkMessage(done.error));
+    }
+    logger.info("user signed up", { method: "email_password" });
+    posthog?.capture("user_signed_up", { method: "email_password" });
   };
 
   const onResend = async () => {
