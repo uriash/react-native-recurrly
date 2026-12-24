@@ -1,5 +1,6 @@
 import Constants from "expo-constants";
 import PostHog from "posthog-react-native";
+import { Platform } from "react-native";
 
 // Read the project token optionally from app.config.js extras and never construct PostHog
 // with a placeholder token when POSTHOG_PROJECT_TOKEN is unset.
@@ -21,6 +22,10 @@ if (!token && __DEV__) {
 export const posthog: PostHog | null = token
   ? new PostHog(token, {
       host,
+      // On web, expo-file-system has no document directory and AsyncStorage isn't installed, so the SDK
+      // throws "No storage available". Use the browser's localStorage instead (guarded for static/SSR
+      // rendering, where the SDK falls back to memory). Native keeps the SDK's default file storage.
+      customStorage: Platform.OS === "web" && typeof window !== "undefined" ? window.localStorage : undefined,
       captureAppLifecycleEvents: true,
       // SDK-native log capture (OTLP handled by the SDK). Only posthog.logger / captureLog calls are exported.
       logs: {

@@ -1,9 +1,11 @@
 import { posthog } from "./posthog";
 
 /**
- * Dedicated logger whose records are exported to PostHog Logs. Only lines written through
- * this logger leave the device; the app's console output is not exported. No-op when
- * PostHog is not configured. Never pass secrets, request bodies or user data as attributes.
+ * Dedicated logger whose records are exported to PostHog Logs. This controls explicit log
+ * records only: console.log/info/warn are not exported as logs. console.error IS sent to
+ * PostHog separately, as an exception, via errorTracking.autocapture in posthog.ts, so keep
+ * secrets and user data out of console.error too. No-op when PostHog is not configured.
+ * Never pass secrets, request bodies or user data as attributes.
  *
  * To route all console output into PostHog as well, see the PostHog React Native logs docs.
  */

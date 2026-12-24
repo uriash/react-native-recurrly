@@ -41,9 +41,20 @@ function RootNavigator() {
         email: user?.primaryEmailAddress?.emailAddress ?? null,
         name: user?.fullName ?? null,
       });
-    } else if (!isSignedIn && identifiedUserId.current) {
+    } else if (!isSignedIn) {
+      // The ref is empty after a cold start, but PostHog may still hold an identity persisted by an
+      // earlier launch (e.g. the session expired while the app was closed). Identified means the
+      // distinct ID differs from the anonymous ID; both read '' until storage loads, hence ready().
       identifiedUserId.current = null;
-      posthog.reset();
+      const client = posthog;
+      let cancelled = false;
+      client.ready().then(() => {
+        // Skip if the user signed in meanwhile, or we'd wipe the fresh identify.
+        if (!cancelled && client.getDistinctId() !== client.getAnonymousId()) client.reset();
+      });
+      return () => {
+        cancelled = true;
+      };
     }
   }, [isLoaded, isSignedIn, userId, user]);
 
