@@ -5,6 +5,7 @@ import UpcomingSubscriptionCard from "@/components/UpcomingSubscriptionCard";
 import { HOME_BALANCE, HOME_SUBSCRIPTIONS, UPCOMING_SUBSCRIPTIONS } from "@/constants/data";
 import { icons } from "@/constants/icons";
 import images from "@/constants/images";
+import { posthog } from "@/lib/posthog";
 import { formatCurrency } from "@/lib/utils";
 import dayjs from "dayjs";
 import { styled } from "nativewind";
@@ -63,7 +64,18 @@ export default function Index() {
           <SubscriptionCard 
             {... item} 
             expanded={expandedSubscriptionId===item.id}
-            onPress={()=>setexpandedSubscriptionId((currentId)=>(currentId === item.id ? null : item.id))} 
+            onPress={()=>{
+              if (expandedSubscriptionId !== item.id) {
+                posthog?.capture("subscription_expanded", {
+                  subscription_id: item.id,
+                  subscription_name: item.name,
+                  category: item.category ?? null,
+                  billing: item.billing,
+                  status: item.status ?? null,
+                });
+              }
+              setexpandedSubscriptionId((currentId)=>(currentId === item.id ? null : item.id));
+            }} 
           />
         )}
         extraData={expandedSubscriptionId}

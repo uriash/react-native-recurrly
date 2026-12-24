@@ -8,6 +8,8 @@ import {
   type TextInputRef,
   validateEmail,
 } from "@/components/AuthUI";
+import { logger } from "@/lib/logger";
+import { posthog } from "@/lib/posthog";
 import { useSignIn } from "@clerk/expo";
 import { Link, router } from "expo-router";
 import { useRef, useState } from "react";
@@ -40,7 +42,12 @@ const SignIn = () => {
         router.replace("/");
       },
     });
-    if (error) setFormError(clerkMessage(error));
+    if (error) {
+      logger.warn("sign-in could not be finalized", { method: "email_password" });
+      return setFormError(clerkMessage(error));
+    }
+    logger.info("user signed in", { method: "email_password" });
+    posthog?.capture("user_signed_in", { method: "email_password" });
   };
 
   // Clerk asks for an emailed code on new devices (client trust) or when email 2FA is on.
