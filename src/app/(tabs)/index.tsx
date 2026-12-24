@@ -1,22 +1,26 @@
 import { useUser } from "@clerk/expo";
+import CreateSubscriptionModal from "@/components/CreateSubscriptionModal";
 import ListHeading from "@/components/ListHeading";
 import SubscriptionCard from "@/components/SubscriptionCard";
 import UpcomingSubscriptionCard from "@/components/UpcomingSubscriptionCard";
-import { HOME_BALANCE, HOME_SUBSCRIPTIONS, UPCOMING_SUBSCRIPTIONS } from "@/constants/data";
+import { HOME_BALANCE, UPCOMING_SUBSCRIPTIONS } from "@/constants/data";
 import { icons } from "@/constants/icons";
 import images from "@/constants/images";
 import { posthog } from "@/lib/posthog";
+import { useSubscriptions } from "@/lib/subscriptions";
 import { formatCurrency } from "@/lib/utils";
 import dayjs from "dayjs";
 import { styled } from "nativewind";
 import { useState } from "react";
-import { FlatList, Image, Text, View } from "react-native";
+import { FlatList, Image, Pressable, Text, View } from "react-native";
 import { SafeAreaView as RNSafeAreaView } from "react-native-safe-area-context";
 
 const SafeAreaView = styled(RNSafeAreaView);
 
 export default function Index() {
   const [expandedSubscriptionId, setexpandedSubscriptionId] = useState<string | null>(null);
+  const { subscriptions, addSubscription } = useSubscriptions();
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
   const { user } = useUser();
   const displayName = user?.fullName || user?.primaryEmailAddress?.emailAddress || "";
   return (
@@ -29,7 +33,9 @@ export default function Index() {
                 <Image source={user?.imageUrl ? { uri: user.imageUrl } : images.avatar} className="home-avatar"/>
                 <Text className="home-user-name" numberOfLines={1}>{displayName}</Text>
               </View>
-              <Image source={icons.add} className="home-add-icon"/>
+              <Pressable onPress={()=>setIsCreateOpen(true)} accessibilityRole="button" accessibilityLabel="Add subscription" hitSlop={8}>
+                <Image source={icons.add} className="home-add-icon"/>
+              </Pressable>
               </View>
               <View className="home-balance-card">
                 <Text className="home-balance-label">Balance</Text>
@@ -58,7 +64,7 @@ export default function Index() {
             <ListHeading title="All Subscriptions"/>
             </>
           )}
-          data={HOME_SUBSCRIPTIONS}
+          data={subscriptions}
           keyExtractor={(item)=>item.id}
           renderItem={({item}) => (
           <SubscriptionCard 
@@ -83,6 +89,21 @@ export default function Index() {
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={<Text className="home-empty-state">No subscriptions yet.</Text>}
         contentContainerClassName="pb-30"
+        />
+        <CreateSubscriptionModal
+          visible={isCreateOpen}
+          onClose={()=>setIsCreateOpen(false)}
+          onCreate={(subscription)=>{
+            posthog?.capture("subscription_created", {
+              subscription_id: subscription.id,
+              subscription_name: subscription.name,
+              category: subscription.category ?? null,
+              billing: subscription.billing,
+              status: subscription.status ?? null,
+              price: subscription.price,
+            });
+            addSubscription(subscription);
+          }}
         />
 
     </SafeAreaView>
